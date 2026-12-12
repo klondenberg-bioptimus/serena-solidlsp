@@ -2,6 +2,7 @@
 Vue Language Server implementation using @vue/language-server (Volar) with companion TypeScript LS.
 Operates in hybrid mode: Vue LS handles .vue files, TypeScript LS handles .ts/.js files.
 """
+# SPDX-License-Identifier: MIT
 
 import logging
 import os
@@ -75,9 +76,13 @@ class VueTypeScriptServer(TypeScriptLanguageServer):
         ext = os.path.splitext(relative_file_path)[1].lower()
         if ext == ".vue":
             return "vue"
-        elif ext in (".ts", ".tsx", ".mts", ".cts"):
+        elif ext == ".tsx":
+            return "typescriptreact"
+        elif ext == ".jsx":
+            return "javascriptreact"
+        elif ext in (".ts", ".mts", ".cts"):
             return "typescript"
-        elif ext in (".js", ".jsx", ".mjs", ".cjs"):
+        elif ext in (".js", ".mjs", ".cjs"):
             return "javascript"
         else:
             return "typescript"
@@ -108,6 +113,10 @@ class VueTypeScriptServer(TypeScriptLanguageServer):
             self._ls_resources_dir,
             self._explicit_ts_ls_executable,
         )
+
+    @override
+    def _get_pinned_tsdk_path(self) -> str:
+        return self._custom_tsdk_path
 
     @override
     def _create_base_initialize_params(self) -> dict:
@@ -155,6 +164,10 @@ class VueLanguageServer(SolidLanguageServer):
 
     TS_SERVER_READY_TIMEOUT = 5.0
     VUE_SERVER_READY_TIMEOUT = 3.0
+
+    @classmethod
+    def supports_implementation_request(cls) -> bool:
+        return True
 
     def __init__(self, config: LanguageServerConfig, repository_root_path: str, solidlsp_settings: SolidLSPSettings):
         vue_lsp_executable_path, self.tsdk_path, self._ts_ls_cmd = self._setup_runtime_dependencies(config, solidlsp_settings)
@@ -232,9 +245,13 @@ class VueLanguageServer(SolidLanguageServer):
         ext = os.path.splitext(relative_file_path)[1].lower()
         if ext == ".vue":
             return "vue"
-        elif ext in (".ts", ".tsx", ".mts", ".cts"):
+        elif ext == ".tsx":
+            return "typescriptreact"
+        elif ext == ".jsx":
+            return "javascriptreact"
+        elif ext in (".ts", ".mts", ".cts"):
             return "typescript"
-        elif ext in (".js", ".jsx", ".mjs", ".cjs"):
+        elif ext in (".js", ".mjs", ".cjs"):
             return "javascript"
         else:
             return "vue"
@@ -250,7 +267,7 @@ class VueLanguageServer(SolidLanguageServer):
         for vue_file in repo_path.rglob("*.vue"):
             try:
                 relative_path = str(vue_file.relative_to(repo_path))
-                if "node_modules" not in relative_path and not relative_path.startswith("."):
+                if not relative_path.startswith(".") and not self.is_ignored_path(relative_path):
                     vue_files.append(relative_path)
             except Exception as e:
                 log.debug(f"Error processing Vue file {vue_file}: {e}")
@@ -434,6 +451,13 @@ class VueLanguageServer(SolidLanguageServer):
         assert self._ts_server is not None
         with self._ts_server.open_file(relative_file_path):
             return self._ts_server.request_definition(relative_file_path, line, column)
+
+    @override
+    def request_implementation(self, relative_file_path: str, line: int, column: int) -> list[ls_types.Location]:
+        self._ensure_ls_operational()
+        assert self._ts_server is not None
+        with self._ts_server.open_file(relative_file_path):
+            return self._ts_server.request_implementation(relative_file_path, line, column)
 
     @override
     def request_rename_symbol_edit(self, relative_file_path: str, line: int, column: int, new_name: str) -> ls_types.WorkspaceEdit | None:
