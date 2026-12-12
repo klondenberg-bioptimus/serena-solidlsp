@@ -1,3 +1,20 @@
+> [!NOTE]
+> **This repository is a fork of [Serena](https://github.com/oraios/serena).** It exists to adapt
+> Serena's language-server code, above all its library SolidLSP, for use inside
+> [calu](https://github.com/kadeng/calu). It is not the Serena project and makes no releases of it.
+> For Serena itself, go to the original repository.
+>
+> All credit for this code goes to its original authors: Oraios AI (Dominik Jain, Michael
+> Panchenko) and the many contributors to Serena and SolidLSP.
+>
+> **Licence.** The fork is based on the last commit at which the whole of Serena was under the
+> MIT License (`74c38a65`, tag `mit-final`, the v1.7.0 line), so that no question of mixed
+> licences arises. Later versions of Serena are GPL-3.0-or-later, except SolidLSP
+> (`src/solidlsp`, `test/solidlsp`, `test/resources`), which upstream keeps under MIT. From those
+> later versions this fork takes changes to these SolidLSP directories only. The tag
+> `gpl-latest` marks the upstream state they were taken from. Everything below this note is
+> Serena's README as it stood at the base commit.
+
 <p align="center" style="text-align:center;">
   <img src="resources/serena-logo.svg#gh-light-mode-only" style="width:500px">
   <img src="resources/serena-logo-dark-mode.svg#gh-dark-mode-only" style="width:500px">
