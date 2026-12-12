@@ -23,7 +23,7 @@ from solidlsp.settings import SolidLSPSettings
 
 from .solidlsp.clojure import is_clojure_cli_available
 from .solidlsp.elixir import EXPERT_UNAVAILABLE
-from .solidlsp.erlang import ERLANG_LS_UNAVAILABLE
+from .solidlsp.erlang import ERLANG_UNAVAILABLE
 
 PYTEST_LOG_LEVEL = logging.DEBUG
 
@@ -62,6 +62,12 @@ _LANGUAGE_REPO_ALIASES: dict[LanguageServerId, LanguageServerId] = {
 }
 
 PYTHON_LANGUAGE_BACKENDS = [LanguageServerId.PYTHON, LanguageServerId.PYTHON_TY, LanguageServerId.PYTHON_BASEDPYRIGHT]
+
+TYPESCRIPT_LANGUAGE_BACKENDS = [LanguageServerId.TYPESCRIPT, LanguageServerId.TYPESCRIPT_TSGO]
+"""
+the language servers against which the TypeScript tests of the backported SolidLSP run
+(written for this fork; not taken from upstream's test setup)
+"""
 
 
 def get_repo_path(language: LanguageServerId) -> Path:
@@ -308,6 +314,12 @@ _LANGUAGE_PYTEST_MARKERS: dict[LanguageServerId, list[MarkDecorator | Mark]] = {
     LanguageServerId.PYTHON_BASEDPYRIGHT: [pytest.mark.python],
     LanguageServerId.RUST: [pytest.mark.rust],
     LanguageServerId.TYPESCRIPT: [pytest.mark.typescript],
+    LanguageServerId.TYPESCRIPT_TSGO: [pytest.mark.typescript],
+    LanguageServerId.PHP_DEVSENSE: [pytest.mark.php],
+    LanguageServerId.ASTRO: [pytest.mark.astro],
+    LanguageServerId.GRAPHQL: [pytest.mark.graphql],
+    LanguageServerId.VBNET: [pytest.mark.vbnet],
+    LanguageServerId.LUA_EMMYLUA: [pytest.mark.lua],
     LanguageServerId.BSL: [pytest.mark.bsl],
     LanguageServerId.SVELTE: [pytest.mark.svelte],
     LanguageServerId.ANGULAR: [pytest.mark.angular],
@@ -465,7 +477,7 @@ def _determine_disabled_language_servers() -> list[LanguageServerId]:
         result.append(LanguageServerId.SYSTEMVERILOG)
     if not _is_matlab_available():
         result.append(LanguageServerId.MATLAB)
-    if ERLANG_LS_UNAVAILABLE:  # no Erlang-OTP / no rebar3 / Windows -- see test/solidlsp/erlang
+    if ERLANG_UNAVAILABLE:  # no Erlang-OTP / no rebar3 / unsupported platform -- see test/solidlsp/erlang
         result.append(LanguageServerId.ERLANG)
     if EXPERT_UNAVAILABLE:  # Elixir not installed -- see test/solidlsp/elixir
         result.append(LanguageServerId.ELIXIR)
