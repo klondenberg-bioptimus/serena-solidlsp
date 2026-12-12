@@ -3286,11 +3286,17 @@ class SolidLanguageServer(ABC):
         implement it — via `textDocument/prepareTypeHierarchy` + `typeHierarchy/subtypes`, resolved to the symbols
         that define them.
 
+        Avoid this request in code that has to work for more than one language server: most servers do not
+        provide a type hierarchy, and an empty answer does not tell "no subtypes" from "not supported". See
+        :meth:`_request_type_hierarchy_symbols` for what was tested. To find the overrides of a method or the
+        implementations of an interface, use :meth:`request_implementation` or :meth:`request_implementing_symbols`.
+
         :param relative_file_path: The relative path to the file.
         :param line: The 0-indexed line number.
         :param column: The 0-indexed column number.
         :param include_body: whether to include the body of the symbols in the result.
         :return: The symbol information for each direct subtype; empty if the server has no type hierarchy support.
+        :raises SolidLSPException: if the server fails the request with an error other than MethodNotFound
         """
         return self._request_type_hierarchy_symbols(relative_file_path, line, column, subtypes=True, include_body=include_body)
 
@@ -3302,11 +3308,17 @@ class SolidLanguageServer(ABC):
         via `textDocument/prepareTypeHierarchy` + `typeHierarchy/supertypes`, resolved to the symbols that define them.
         Supertypes defined outside the repository (the standard library, installed packages) are not included.
 
+        Avoid this request in code that has to work for more than one language server: most servers do not
+        provide a type hierarchy, and an empty answer does not tell "no supertypes" from "not supported". See
+        :meth:`_request_type_hierarchy_symbols` for what was tested. To find the base classes of a class, ask
+        :meth:`request_definition` at each base name in the class's header.
+
         :param relative_file_path: The relative path to the file.
         :param line: The 0-indexed line number.
         :param column: The 0-indexed column number.
         :param include_body: whether to include the body of the symbols in the result.
         :return: The symbol information for each direct supertype; empty if the server has no type hierarchy support.
+        :raises SolidLSPException: if the server fails the request with an error other than MethodNotFound
         """
         return self._request_type_hierarchy_symbols(relative_file_path, line, column, subtypes=False, include_body=include_body)
 
@@ -3318,6 +3330,26 @@ class SolidLanguageServer(ABC):
     def _request_type_hierarchy_symbols(
         self, relative_file_path: str, line: int, column: int, *, subtypes: bool, include_body: bool
     ) -> list[ls_types.UnifiedSymbolInformation]:
+        """
+        Asks the server for the type hierarchy at the given location and resolves the answer to symbols of the repository.
+
+        Few language servers provide this request, so callers that serve several languages should not build on it.
+        A test of this fork on 2026-12-12 with a small class hierarchy gave:
+
+        * ty: the direct subtypes and supertypes
+        * pyrefly: all subtypes and supertypes, not only the direct ones
+        * basedpyright, pyright, typescript-language-server, vtsls, rust-analyzer: an empty answer
+        * tsgo and the Kotlin language server: an error that is not MethodNotFound, which this method raises
+
+        :param relative_file_path: The relative path to the file.
+        :param line: The 0-indexed line number.
+        :param column: The 0-indexed column number.
+        :param subtypes: True for the subtypes, False for the supertypes.
+        :param include_body: whether to include the body of the symbols in the result.
+        :return: The symbols of the related types that are defined in the repository and not in an ignored path;
+            empty if the server answers MethodNotFound or returns nothing.
+        :raises SolidLSPException: if the server is not started, or fails the request with another error
+        """
         if not self.server_started:
             log.error("type hierarchy requested before language server started")
             raise SolidLSPException("Language Server not started")
@@ -3340,6 +3372,9 @@ class SolidLanguageServer(ABC):
                 raise
             # A server without a typeHierarchyProvider answers the request with MethodNotFound; that is
             # "no hierarchy known here", not a failure of the caller's question.
+            # The empty list returned here is the same as the answer for a type without subtypes or supertypes,
+            # and some servers return an empty list themselves instead of MethodNotFound. A caller therefore
+            # cannot conclude anything from an empty answer, which is why this request is to be avoided.
             log.info("Type hierarchy (%s) not available from %s: %s", direction, self.ls_id, e)
             return []
 

@@ -152,6 +152,9 @@ class LanguageServerRequest:
         """A request to result a `TypeHierarchyItem` in a document at a given position.
         Can be used as an input to a subtypes or supertypes type hierarchy.
 
+        Few language servers provide the three type hierarchy requests; avoid them in code that serves several
+        languages (see `SolidLanguageServer._request_type_hierarchy_symbols` for the servers that were tested).
+
         @since 3.17.0
         """
         return self._send_request("textDocument/prepareTypeHierarchy", params)
